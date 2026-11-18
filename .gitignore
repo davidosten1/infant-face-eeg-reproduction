@@ -1,0 +1,26 @@
+# Data (infant EEG; CC BY-NC, never commit)
+data/
+external/
+raw_eeg.zip
+*.eeg
+*.vhdr
+*.vmrk
+*.fif
+*.npy
+*.pck
+*.pkl
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# Bulk per-session outputs (kept locally; the pilot session's QC figures are versioned as an example)
+results/qc/*
+!results/qc/sub-005_ses-001/
+results/logs/

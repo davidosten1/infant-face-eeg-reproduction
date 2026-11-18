@@ -1,0 +1,22 @@
+# Pinned to the versions in SkeideLab/PRAWN env/python_environment.yml (Python 3.11.6, MNE 1.5.1)
+name: prawn-repro
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11.6
+  - pip
+  - pip:
+      - numpy==1.26.0
+      - scipy==1.11.3
+      - pandas==2.0.3
+      - scikit-learn==1.3.1
+      - matplotlib==3.8.0
+      - mne==1.5.1
+      - pyprep==0.4.2
+      - autoreject==0.4.2
+      - python-picard==0.7
+      - openpyxl==3.1.2
+      - joblib==1.3.2
+      - tqdm
+      - h5io
+      - pymatreader
