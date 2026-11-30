@@ -144,7 +144,8 @@ def run_part1(session: str, report: SessionReport, out_dir: Path) -> tuple[mne.i
     np.save(out_dir / "events.npy", events)
     (out_dir / "event_id.json").write_text(json.dumps(event_id))
     (out_dir / "event_counts.json").write_text(json.dumps(counts))
-    raw.save(out_dir / "raw.fif", overwrite=True, verbose=False)
+    if config.SAVE_INTERIM_RAW:
+        raw.save(out_dir / "raw.fif", overwrite=True, verbose=False)
     return raw, events, event_id
 
 
@@ -179,6 +180,13 @@ def robust_average_reference(raw: mne.io.BaseRaw, report: SessionReport) -> mne.
     prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [],
                    "max_iterations": config.PREP_MAX_ITERATIONS}
     eog = raw.copy().pick_types(eeg=False, eog=True)
+
+    if config.REFERENCE_MODE == "average":
+        # robustness variant: plain average reference, no bad-channel detection or repair
+        out = raw.copy().pick_types(eeg=True).set_eeg_reference("average", projection=False, verbose=False)
+        report.prep_fallback_average = True
+        out.add_channels([eog], force_update_info=True)
+        return out
 
     def _run(ransac: bool):
         prep = pyprep.PrepPipeline(raw.copy(), prep_params=prep_params, montage=raw.get_montage(),
@@ -218,8 +226,14 @@ def autoreject_interpolate(epochs: mne.Epochs, report: SessionReport):
     ``consensus`` and ``n_interpolate`` both set to the channel count, every
     channel flagged bad in an epoch is interpolated."""
     n_ch = len(epochs.ch_names)
-    ar = AutoReject(n_interpolate=[n_ch], consensus=[n_ch], random_state=config.AUTOREJECT_RANDOM_STATE,
-                    n_jobs=config.N_JOBS, verbose=False)
+    if config.AUTOREJECT_MODE == "search":
+        # robustness variant: let autoreject choose how many channels to interpolate and
+        # when to reject an epoch (its usual cross-validated hyperparameter search)
+        ar = AutoReject(n_interpolate=[1, 4, 8, 16], consensus=np.linspace(0, 1.0, 11),
+                        random_state=config.AUTOREJECT_RANDOM_STATE, n_jobs=config.N_JOBS, verbose=False)
+    else:
+        ar = AutoReject(n_interpolate=[n_ch], consensus=[n_ch], random_state=config.AUTOREJECT_RANDOM_STATE,
+                        n_jobs=config.N_JOBS, verbose=False)
     ar.fit(epochs)
     epochs_ar, log = ar.transform(epochs, return_log=True)
     report.autoreject_frac_interpolated = float((log.labels == 2).mean())

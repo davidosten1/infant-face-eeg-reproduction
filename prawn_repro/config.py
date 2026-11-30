@@ -5,17 +5,34 @@ pointing to where it comes from (paper section or file in SkeideLab/PRAWN).
 """
 from __future__ import annotations
 
+import os as _os
 from pathlib import Path
+
+# ------------------------------------------------------------------- variants
+# The main analysis reproduces the authors' choices. A robustness variant changes
+# exactly one of those choices and writes to its own interim/processed folders.
+# Select with the environment variable PRAWN_VARIANT (default "main").
+VARIANTS = {
+    "main": {},
+    "conservative_rating": {"RATING_VERSION": "conservative"},   # both raters must agree
+    "autoreject_default": {"AUTOREJECT_MODE": "search"},         # may reject whole epochs
+    "average_reference": {"REFERENCE_MODE": "average"},          # plain average, no PREP repair
+}
+VARIANT = _os.environ.get("PRAWN_VARIANT", "main")
+if VARIANT not in VARIANTS:
+    raise ValueError(f"unknown PRAWN_VARIANT {VARIANT!r}; choose from {sorted(VARIANTS)}")
+_SUFFIX = "" if VARIANT == "main" else f"_{VARIANT}"
 
 # --------------------------------------------------------------------------- paths
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_DIR / "data"
-RAW_DIR = DATA_DIR / "raw"              # extracted BrainVision folders, one per session
-INTERIM_DIR = DATA_DIR / "interim"      # cleaned continuous data + events (250 Hz)
-PROCESSED_DIR = DATA_DIR / "processed"  # epochs ready for decoding
+RAW_DIR = DATA_DIR / "raw"                          # extracted BrainVision folders, one per session
+INTERIM_DIR = DATA_DIR / f"interim{_SUFFIX}"        # cleaned continuous data + events (250 Hz)
+PROCESSED_DIR = DATA_DIR / f"processed{_SUFFIX}"    # epochs ready for decoding
 RESULTS_DIR = PROJECT_DIR / "results"
-QC_DIR = RESULTS_DIR / "qc"
+QC_DIR = RESULTS_DIR / f"qc{_SUFFIX}"
 DECODING_DIR = RESULTS_DIR / "decoding"
+SAVE_INTERIM_RAW = VARIANT == "main"                # variants keep only epochs, to save disk
 
 # Authors' repository (cloned locally; not redistributed). We read the attention
 # ratings and the PsychoPy condition files from it.
@@ -66,10 +83,14 @@ CHUNK_PERMUTATION_SEED = 22             # utils.py train_test_split_epochs_kfcv(
 CHUNK_SAMPLE_SEED = 21
 MIN_TRIALS_PER_CONDITION = 20           # config.py min_trials
 RATING_VERSION = "liberal"              # one rater sufficient (config.py rating_version)
+AUTOREJECT_MODE = "interpolate_all"     # authors: n_interpolate = consensus = n_channels, never drop
+REFERENCE_MODE = "prep"                 # authors: PREP robust average with RANSAC interpolation
+
+# apply the selected variant's overrides
+globals().update(VARIANTS[VARIANT])
 
 # Threads per session for filter/ICA/autoreject. -1 = all cores (fine for one
 # session); set PRAWN_N_JOBS=4 when running several sessions in parallel.
-import os as _os
 N_JOBS = int(_os.environ.get("PRAWN_N_JOBS", "-1"))
 
 # ------------------------------------------------------------------ decoding choices

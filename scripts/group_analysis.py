@@ -97,6 +97,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=1)
     args = p.parse_args()
     fig_dir = config.RESULTS_DIR / "figures"
+    suffix = "" if args.tag == "ours" else f"_{args.tag}"  # variants never overwrite the main figures
     stats_dir = config.RESULTS_DIR / "stats"
     fig_dir.mkdir(parents=True, exist_ok=True); stats_dir.mkdir(parents=True, exist_ok=True)
 
@@ -143,7 +144,7 @@ def main() -> None:
     fig.suptitle("Reproduction of Kessler & Skeide (2025) Figure 1: time-resolved decoding in infants",
                  fontsize=12, color=INK, x=0.01, ha="left")
     fig.tight_layout()
-    fig.savefig(fig_dir / "figure1_reproduction.png", dpi=160, bbox_inches="tight")
+    fig.savefig(fig_dir / f"figure1_reproduction{suffix}.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
     # ---- Figure 1A comparison with the published curve
@@ -168,7 +169,7 @@ def main() -> None:
     ax.legend(frameon=False, fontsize=9, loc="upper right")
     style(ax)
     fig.tight_layout()
-    fig.savefig(fig_dir / "figure1A_comparison.png", dpi=160)
+    fig.savefig(fig_dir / f"figure1A_comparison{suffix}.png", dpi=160)
     plt.close(fig)
 
     for c, s in summary.items():

@@ -1,0 +1,7 @@
+variant,description,n_participants,peak_accuracy_pct,peak_ms,mean_accuracy_0_1s_pct,largest_cluster_ms,largest_cluster_p,n_significant_clusters,depth_significant_points,intra_human_clusters,intra_monkey_clusters,corr_with_main_curve,max_abs_diff_from_main_pct
+ours,Main analysis (authors' choices),38,52.98,228,51.52,160-788,0.0001,1,128,0,0,1.0,0.0
+conservative_rating,Attention: both raters must agree,38,53.91,964,51.61,212-744,0.0002,2,60,0,0,0.773,2.5
+autoreject_default,Autoreject with hyperparameter search (epochs may be rejected),38,54.0,964,51.52,300-688,0.0003,2,31,0,0,0.81,1.84
+average_reference,Plain average reference (no PREP channel repair),38,53.13,476,51.45,180-756,0.0001,1,89,0,0,0.91,1.05
+main_lda,Classifier: shrinkage LDA instead of logistic regression,38,53.2,232,51.76,144-832,0.0001,1,127,0,0,0.95,1.07
+main_cvshuffle,Cross-validation: shuffled folds (mean of 5 seeds),38,52.65,224,51.43,156-784,0.0001,1,135,0,0,0.972,0.71

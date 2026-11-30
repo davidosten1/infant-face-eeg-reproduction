@@ -24,3 +24,9 @@ __pycache__/
 results/qc/*
 !results/qc/sub-005_ses-001/
 results/logs/
+
+# Robustness variants: per-variant copies of Figure 1 and batch logs stay local
+# (the summary figure and tables in results/robustness/ are versioned)
+results/figures/figure1_reproduction_*.png
+results/figures/figure1A_comparison_*.png
+results/logs*/

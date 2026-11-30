@@ -99,19 +99,42 @@ def make_xy(epochs: mne.Epochs, contrast: str) -> tuple[np.ndarray, np.ndarray]:
     return X, y
 
 
-def sliding_logreg_scores(X: np.ndarray, y: np.ndarray, n_jobs: int = 1) -> np.ndarray:
-    """Per-time-point balanced accuracy, averaged over stratified 10-fold CV."""
-    clf = make_pipeline(StandardScaler(), LogisticRegression(solver="liblinear", class_weight="balanced"))
+def make_classifier(name: str = "logreg"):
+    """The authors' classifier (regularised logistic regression) or, for the
+    robustness check, shrinkage linear discriminant analysis."""
+    if name == "logreg":
+        clf = LogisticRegression(solver="liblinear", class_weight="balanced")
+    elif name == "lda":
+        from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+        clf = LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto")
+    else:
+        raise ValueError(f"unknown classifier {name!r}")
+    return make_pipeline(StandardScaler(), clf)
+
+
+def sliding_logreg_scores(X: np.ndarray, y: np.ndarray, n_jobs: int = 1, classifier: str = "logreg",
+                          cv_seed: int | None = None) -> np.ndarray:
+    """Per-time-point balanced accuracy, averaged over stratified 10-fold CV.
+
+    ``cv_seed=None`` reproduces the authors' folds (unshuffled StratifiedKFold);
+    an integer shuffles trials into folds with that seed (robustness check)."""
+    from sklearn.model_selection import StratifiedKFold
+    clf = make_classifier(classifier)
     slider = SlidingEstimator(clf, n_jobs=n_jobs, scoring=config.SCORING, verbose=False)
-    scores = cross_val_multiscore(slider, X, y, cv=config.CV_FOLDS, n_jobs=1, verbose=False)
+    cv = config.CV_FOLDS if cv_seed is None else StratifiedKFold(config.CV_FOLDS, shuffle=True, random_state=cv_seed)
+    scores = cross_val_multiscore(slider, X, y, cv=cv, n_jobs=1, verbose=False)
     return scores.mean(axis=0)
 
 
-def decode_participant(session_dirs: list[Path], contrasts=("inter",), n_jobs: int = 1) -> dict:
+def decode_participant(session_dirs: list[Path], contrasts=("inter",), n_jobs: int = 1,
+                       classifier: str = "logreg", cv_seeds: tuple[int | None, ...] = (None,)) -> dict:
+    """One accuracy curve per contrast. With several ``cv_seeds`` the curves of the
+    shuffled-fold runs are averaged."""
     epochs = load_participant_epochs(session_dirs)
     out = {"times": epochs.times, "n_trials": len(epochs)}
     for c in contrasts:
         X, y = make_xy(epochs, c)
-        out[c] = sliding_logreg_scores(X, y, n_jobs=n_jobs)
+        curves = [sliding_logreg_scores(X, y, n_jobs=n_jobs, classifier=classifier, cv_seed=s) for s in cv_seeds]
+        out[c] = np.mean(curves, axis=0)
         out[f"{c}_n"] = len(y)
     return out
