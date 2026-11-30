@@ -439,12 +439,9 @@ to separate folders; the exact commands are listed in
 
 ## AI assistance and authorship
 
-I carried out this project to develop my understanding of EEG preprocessing and analysis. I made
-extensive use of Claude Code throughout, for implementing the pipeline, debugging, running the
-analyses and writing the documentation. The design, data and analysis approach are those of Kessler
-and Skeide, and their released code and intermediate results were used as reference points at every
-stage of the reproduction. The interpretation of the results and the decisions about what to report
-are my own.
+I carried out this project to develop my understanding of EEG preprocessing and analysis. The
+reproduction follows the design and analysis approach of Kessler and Skeide (2025), drawing on their
+publicly released code and intermediate results, with coding assistance from Claude Code.
 
 ## Licence and citation
 

@@ -1,93 +1,89 @@
-# Robustness analysis: does the result depend on the analysis choices?
+# Robustness: does the result depend on the analysis choices?
 
-Date: 2026-11-30. Same 38 infants and 69 sessions as the main analysis.
-
-The main analysis reproduces the authors' choices exactly. This analysis asks whether the central
-result, decodable face category from about 160 to 790 ms, depends on those choices. Each variant
-changes exactly one decision and reruns everything downstream of it; the group statistics are the
-same sign-flip cluster-mass test as in the main analysis (10,000 permutations, threshold 1 % above
-chance). Variants are selected with the environment variable `PRAWN_VARIANT` (see
-`prawn_repro/config.py`) and write to their own `data/interim_<variant>` and
-`data/processed_<variant>` folders, so the main results are never overwritten.
+The main analysis reproduces the authors' choices exactly, which means it also inherits every one of
+those choices. On 30 November 2026 I reran the analysis with one decision changed at a time, to see
+whether the central result, decodable face category from about 160 to 790 ms, depends on any of
+them. Each variant is selected with the environment variable `PRAWN_VARIANT` (see
+`prawn_repro/config.py`) and writes to its own `data/interim_<variant>` and
+`data/processed_<variant>` folders, so the main results are never overwritten. The group statistics
+are the same sign-flip cluster-mass test as in the main analysis (10,000 permutations, cluster-forming
+threshold 1% above chance).
 
 ## The variants
 
-| Variant | What changes | Why it matters |
+| Variant | What changes | What it tests |
 | --- | --- | --- |
-| Attention: both raters must agree | Trials are kept only if both video raters judged the infant to be looking (the authors keep a trial if either rater did). 60 % of presentations are kept instead of 71 %; one session (sub-036, session 1) falls below 20 trials per face and is excluded, but that infant has a second session. | Tests whether including the trials that only one rater considered attended affects the result. |
-| Autoreject with hyperparameter search | Autoreject chooses how many channels to interpolate and when to reject a whole epoch, by its usual cross-validated search (`n_interpolate` 1 to 16, `consensus` 0 to 1), instead of being forced to repair everything and reject nothing. 22.7 % of attended epochs are rejected (per-session median 23 %, up to 72 %); the median share of interpolated channel-by-epoch cells falls from 26 % to 12 %. Nine sessions drop below 20 trials per face, all from infants with a second session. | Tests whether the authors' choice of interpolating heavily rather than discarding noisy epochs inflates or distorts the result. |
-| Plain average reference | The PREP step is skipped: no bad-channel detection or interpolation, just an ordinary average reference. Autoreject then repairs more cells (for the pilot session 42 % instead of 36 %). | Tests whether the result depends on the robust referencing and the interpolation of channels PREP flagged (a median of 6 per session). |
-| Classifier: shrinkage LDA | Linear discriminant analysis with automatic shrinkage replaces logistic regression; everything else, including standardisation and the folds, is unchanged. | Tests whether the result is specific to one linear classifier. |
-| Cross-validation: shuffled folds | The 10 stratified folds are formed from randomly shuffled trials (five different seeds, curves averaged) instead of the authors' fixed, unshuffled folds. | Tests whether the particular fold assignment matters. |
+| Both raters must agree | A trial is kept only if both video raters judged the infant to be looking; the authors keep it if either did. 60% of presentations are kept instead of 71%. One session (sub-036, session 1) falls below 20 trials per face and is excluded, but that infant has a second session. | Whether the trials that only one rater considered attended affect the result. |
+| Autoreject may reject epochs | Autoreject chooses how many channels to interpolate and when to reject an epoch, using its usual cross-validated search (`n_interpolate` 1 to 16, `consensus` 0 to 1), instead of being told to repair everything and reject nothing. It rejects 22.7% of attended epochs (per-session median 23%, up to 72%), and the median share of interpolated channel-by-epoch cells drops from 26% to 12%. Nine sessions end up below 20 trials per face; all belong to infants with a second session. | Whether the authors' decision to keep every trial by heavy interpolation inflates or distorts the result. |
+| Plain average reference | The PREP step is skipped: no bad-channel detection or interpolation, just an ordinary average reference. Autoreject then has more to repair (42% instead of 36% of cells in the pilot session). | Whether the result depends on robust referencing and on interpolating the channels PREP flags (a median of 6 per session). |
+| Shrinkage LDA classifier | Linear discriminant analysis with automatic shrinkage replaces logistic regression; standardisation and the folds are unchanged. | Whether the result is specific to one linear classifier. |
+| Shuffled cross-validation folds | The 10 stratified folds are formed from randomly shuffled trials, with five different seeds and the curves averaged, instead of the authors' fixed, unshuffled folds. | Whether the particular fold assignment matters. |
 
-Trials per infant entering decoding (median, range): main 382 (140 to 626); conservative rule
-320 (132 to 576); autoreject search 280 (100 to 496); the other variants use the main epochs.
+Trials per infant entering the decoding (median and range): main analysis 382 (140 to 626); both
+raters must agree 320 (132 to 576); autoreject may reject 280 (100 to 496). The other variants use
+the main epochs.
 
 ## Results
 
 ![Group curves under all variants](../results/robustness/robustness_curves.png)
 
-| Variant | n | Peak | Mean 0–1 s | Largest significant cluster | p | Other clusters (p < .05) | Individuation clusters | r with main curve |
+| Variant | n | Peak | Mean 0 to 1 s | Largest significant cluster | p | Other clusters (p < .05) | Individuation clusters | r with main curve |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Main analysis (authors' choices) | 38 | 53.0 % at 228 ms | 51.52 % | 160–788 ms | 0.0001 | none (924–1000 ms, p = .072) | 0 | 1.000 |
-| Attention: both raters must agree | 38 | 53.9 % at 964 ms | 51.61 % | 212–744 ms | 0.0002 | 884–1000 ms, p = .026 | 0 | 0.773 |
-| Autoreject with hyperparameter search | 38 | 54.0 % at 964 ms | 51.52 % | 300–688 ms | 0.0003 | 892–1000 ms, p = .014 | 0 | 0.810 |
-| Plain average reference | 38 | 53.1 % at 476 ms | 51.45 % | 180–756 ms | 0.0001 | none (936–1000 ms, p = .069) | 0 | 0.910 |
-| Classifier: shrinkage LDA | 38 | 53.2 % at 232 ms | 51.76 % | 144–832 ms | 0.0001 | none | 0 | 0.950 |
-| Cross-validation: shuffled folds | 38 | 52.7 % at 224 ms | 51.43 % | 156–784 ms | 0.0001 | none (920–1000 ms, p = .064) | 0 | 0.972 |
+| Main analysis (authors' choices) | 38 | 53.0% at 228 ms | 51.52% | 160 to 788 ms | 0.0001 | none (924 to 1000 ms, p = .072) | 0 | 1.000 |
+| Both raters must agree | 38 | 53.9% at 964 ms | 51.61% | 212 to 744 ms | 0.0002 | 884 to 1000 ms, p = .026 | 0 | 0.773 |
+| Autoreject may reject epochs | 38 | 54.0% at 964 ms | 51.52% | 300 to 688 ms | 0.0003 | 892 to 1000 ms, p = .014 | 0 | 0.810 |
+| Plain average reference | 38 | 53.1% at 476 ms | 51.45% | 180 to 756 ms | 0.0001 | none (936 to 1000 ms, p = .069) | 0 | 0.910 |
+| Shrinkage LDA classifier | 38 | 53.2% at 232 ms | 51.76% | 144 to 832 ms | 0.0001 | none | 0 | 0.950 |
+| Shuffled cross-validation folds | 38 | 52.7% at 224 ms | 51.43% | 156 to 784 ms | 0.0001 | none (920 to 1000 ms, p = .064) | 0 | 0.972 |
 
-Full table: `results/robustness/robustness_table.csv`; per-variant statistics in
-`results/stats/summary_<variant>.json` and `group_inter_<variant>.csv`.
+The full table is in `results/robustness/robustness_table.csv`, and the statistics for each variant
+are in `results/stats/summary_<variant>.json` and `group_inter_<variant>.csv`.
 
-## What this shows
+## What I take from this
 
-**The central finding holds under every variant.** In all six analyses there is one large
-significant cluster covering roughly 200 to 700 ms with p ≤ 0.0003, the group mean peaks between
-52.7 % and 54.0 %, and neither individuation contrast produces any significant cluster. The two
-decoding-only variants barely move the curve (r = 0.95 and 0.97 with the main curve; the LDA
-cluster is slightly wider, 144 to 832 ms).
+The central finding holds under every variant. All six analyses give one large significant cluster
+covering roughly 200 to 700 ms with p ≤ 0.0003, a peak between 52.7% and 54.0%, and no significant
+cluster for either individuation contrast. The two decoding-only variants barely move the curve
+(r = 0.95 and 0.97 with the main curve); the LDA cluster is slightly wider, 144 to 832 ms.
 
-**The cluster boundaries are not robust, and should not be read as the onset and offset of
-categorisation.** The main cluster starts at 144, 156, 160, 180, 212 or 300 ms depending on the
-variant, and ends between 688 and 832 ms. The start moves later in exactly the variants that
-reduce the number of trials (conservative attention rule, autoreject rejection), which is what one
-expects: the early part of the effect is the weakest, and with fewer trials per infant the
-single-infant curves are noisier, so the group mean falls below the 1 % cluster-forming threshold
-there. This is a statement about power, not about when the brain starts to distinguish the faces.
-The paper's own phrasing, "most time points between 200 and 770 ms", is the appropriate level of
-precision.
+The cluster boundaries, on the other hand, are not robust, and should not be read as the onset and
+offset of categorisation. The main cluster starts at 144, 156, 160, 180, 212 or 300 ms depending on
+the variant, and ends between 688 and 832 ms. The start moves later in exactly the variants that
+reduce the number of trials, which is what one would expect: the early part of the effect is the
+weakest, and with fewer trials per infant the individual curves are noisier, so the group mean dips
+below the 1% threshold there. This is a matter of statistical power, not of when the brain starts to
+distinguish the faces. The paper's own phrasing, "most time points between 200 and 770 ms", is about
+the right level of precision.
 
-**A late effect near the end of the epoch appears in the two lower-trial variants.** With the
-conservative rule and with autoreject rejection, a second cluster from about 890 ms to the end of the
-epoch at 1000 ms becomes significant (p = .026 and .014), and the overall peak accuracy moves to
-964 ms. The same late rise is present in every variant, including the main analysis, where it is
-not significant (p = .064 to .12). Two cautions apply. The epochs end at 1000 ms, so this cluster is
-cut off by the epoch edge and the filter's edge effects can contribute there. And it emerges in the
-variants with fewer trials, where the overall noise level is higher, so it is as plausibly a
-fluctuation that happens to cross the threshold as a real late effect. It would need a longer epoch
-and an independent dataset to be taken seriously.
+A late effect near the end of the epoch appears in the two lower-trial variants. With the stricter
+attention rule and with autoreject rejecting epochs, a second cluster from about 890 ms to the end of
+the epoch at 1000 ms becomes significant (p = .026 and .014), and the overall peak moves to 964 ms.
+The same late rise is present in every variant, including the main analysis, where it is not
+significant (p between .06 and .12). I would be cautious about it for two reasons: the epochs end at
+1000 ms, so the cluster is cut off by the epoch edge, where filter edge effects can also play a role;
+and it reaches significance only in the noisier variants, which makes a fluctuation that happens to
+cross the threshold at least as plausible as a real late effect. It would take a longer epoch and
+independent data to take it seriously.
 
-**The interpolation-heavy autoreject configuration does not create the effect.** Letting autoreject
-reject 23 % of epochs and interpolate far less leaves the result intact (300 to 688 ms, p = .0003),
-with a slightly higher peak. The authors' choice to keep every trial therefore buys sensitivity at
-the cluster's edges rather than manufacturing the effect.
+Two of the authors' more debatable choices turn out not to drive the result. Letting autoreject
+reject 23% of epochs and interpolate far less leaves the result intact (300 to 688 ms, p = .0003),
+with a slightly higher peak, so keeping every trial buys sensitivity at the edges of the cluster
+rather than manufacturing the effect. And skipping the PREP step entirely gives a cluster from 180 to
+756 ms at p = .0001, with a curve that correlates at 0.91 with the main one.
 
-**The PREP referencing step is not essential either.** With a plain average reference and no
-channel repair before epoching, the cluster is 180 to 756 ms at p = .0001 and the curve correlates
-at 0.91 with the main one.
+## Limitations
 
-## Limitations of this analysis
-
-- Each variant changes one choice; combinations were not tested, and other choices (filter band,
-  ICA settings, epoch length, the 1 % cluster threshold) were left at the authors' values.
-- The variants that reject trials were analysed with the authors' inclusion rule applied before
-  rejection, as in their pipeline; nine sessions (autoreject variant) and one session
-  (conservative rule) end up below 20 trials per face. All affected infants have a second session,
-  so no participant was lost, but those sessions contribute fewer trials than the rule intends.
-- The shuffled-fold variant averages five random fold assignments; the spread across seeds was not
-  analysed separately.
-- These are all re-analyses of the same 38 infants. They show that the result does not hinge on
-  the analysis decisions tested, not that it would replicate in new participants.
+- Each variant changes one choice; I did not test combinations, and other choices (the filter band,
+  the ICA settings, the epoch length, the 1% cluster threshold) were left at the authors' values.
+- In the variants that discard trials, the authors' inclusion rule (at least 20 trials per face) was
+  applied before the discarding, as in their pipeline, so some sessions end up below it: nine in the
+  autoreject variant and one with the stricter attention rule. All of those infants have a second
+  session, so no participant was lost, but those sessions contribute fewer trials than the rule
+  intends.
+- The shuffled-fold variant averages five random fold assignments; I did not look at the spread
+  across seeds.
+- All of this re-analyses the same 38 infants. It shows that the result does not hinge on the
+  decisions I varied, not that it would replicate in new participants.
 
 ## Reproducing this analysis
 
@@ -103,8 +99,8 @@ PRAWN_VARIANT=conservative_rating python scripts/decode_all.py --tag conservativ
 python scripts/group_analysis.py --tag conservative_rating
 ```
 
-The same three commands with `autoreject_default` or `average_reference`. The decoding-only
-variants run on the main epochs:
+The same three commands with `autoreject_default` or `average_reference` run the other two
+preprocessing variants. The decoding-only variants run on the main epochs:
 
 ```bash
 python scripts/decode_all.py --tag main_lda --classifier lda
@@ -114,11 +110,11 @@ python scripts/decode_all.py --tag main_lda --classifier lda
 python scripts/decode_all.py --tag main_cvshuffle --cv-seeds 1 2 3 4 5
 ```
 
-followed by `group_analysis.py --tag` for each, and finally:
+followed by `python scripts/group_analysis.py --tag <tag>` for each, and finally:
 
 ```bash
 python scripts/robustness_summary.py
 ```
 
-On the development machine the three preprocessing variants took about 20, 35 and 50 minutes
-(average reference, conservative rule, autoreject search) with four sessions in parallel.
+On my laptop the three preprocessing variants took about 20, 35 and 50 minutes (average reference,
+stricter attention rule, autoreject search) with four sessions in parallel.
